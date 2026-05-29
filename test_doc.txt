@@ -1,0 +1,14 @@
+AetherRAG is a premium, locally hosted Retrieval-Augmented Generation (RAG) platform. It provides organizations with fully secure document intelligence without leaking intellectual property to public APIs.
+
+Key Software Architecture Components:
+- Core Web Framework: FastAPI (high performance, asynchronous orchestration).
+- Semantic Search Engine: ChromaDB (high-speed vector store).
+- Embedding Engine: HuggingFace sentence-transformers (specifically sentence-transformers/all-MiniLM-L6-v2).
+- Synthesis Engine: Google Flan-T5 (google/flan-t5-base model running local CPU/MPS execution).
+
+Unique Features:
+- Complete local privacy with zero external telemetry.
+- Dynamic drag-and-drop document upload interface with automated PDF, TXT, and DOCX parser routing.
+- Real-time vector collection debug and statistics monitor.
+- Multi-snippet grounded context referencing in all user answers.
+- Intelligent fallback mechanism returning 'I don't know based on uploaded documents.' when relevant context is unavailable.

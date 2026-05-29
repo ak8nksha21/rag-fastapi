@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherRAG - Local Document Intelligence</title>
+    <!-- Modern Premium Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-base: #f8fafc;
+            --bg-surface: #ffffff;
+            --border-color: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --accent-color: #2563eb;
+            --accent-color-hover: #1d4ed8;
+            --accent-color-bg: #eff6ff;
+            --accent-purple: var(--accent-color);
+            --accent-pink: var(--accent-color);
+            --success: #10b981;
+            --error: #ef4444;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+        }
+
+        header {
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 2rem;
+            height: 2rem;
+            background: var(--accent-color);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .logo-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .badge {
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        main {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 1.5rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .glass-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .panel-title svg {
+            width: 1.1rem;
+            height: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .left-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 6px;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            background: #fafafa;
+            position: relative;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent-color);
+            background: #f8fafc;
+        }
+
+        .upload-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            margin: 0 auto 0.75rem;
+            background: #f1f5f9;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-text {
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+
+        .upload-subtext {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .file-list {
+            margin-top: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem;
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: 75%;
+        }
+
+        .file-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+        }
+
+        .file-type-icon {
+            font-size: 0.65rem;
+            padding: 0.1rem 0.25rem;
+            border-radius: 2px;
+            background: #64748b;
+            color: white;
+            font-weight: 600;
+        }
+
+        .file-status {
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-loading {
+            color: #eab308;
+        }
+
+        .status-success {
+            color: var(--success);
+        }
+
+        .status-error {
+            color: var(--error);
+        }
+
+        .debug-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+
+        .debug-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 0.75rem;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .debug-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.15rem;
+        }
+
+        .debug-value {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .debug-value.active {
+            color: var(--success);
+        }
+
+        .debug-value.inactive {
+            color: var(--text-muted);
+        }
+
+        .refresh-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .refresh-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .refresh-btn.spinning svg {
+            animation: spin 1s linear infinite;
+        }
+
+        .right-content {
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 120px);
+            min-height: 500px;
+        }
+
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .message-avatar {
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .avatar-user {
+            background: #e2e8f0;
+            color: var(--text-primary);
+        }
+
+        .avatar-ai {
+            background: var(--accent-color);
+            color: #ffffff;
+        }
+
+        .message-content {
+            background: #f1f5f9;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            max-width: 85%;
+        }
+
+        .message-user {
+            flex-direction: row-reverse;
+        }
+
+        .message-user .message-content {
+            background: var(--accent-color-bg);
+        }
+
+        .message-text {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+            white-space: pre-line;
+        }
+
+        .sources-section {
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .sources-header {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--accent-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .sources-body {
+            display: none;
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            background: #f8fafc;
+            padding: 0.5rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        .sources-body.open {
+            display: block;
+        }
+
+        .source-file-badge {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            padding: 0.1rem 0.3rem;
+            font-family: monospace;
+            font-size: 0.7rem;
+            margin-right: 0.25rem;
+            color: var(--text-secondary);
+            display: inline-block;
+        }
+
+        .source-chunk {
+            margin-top: 0.4rem;
+            padding-top: 0.4rem;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .chat-welcome {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            max-width: 450px;
+            margin: auto;
+            color: var(--text-secondary);
+        }
+
+        .welcome-icon {
+            font-size: 2rem;
+            color: var(--accent-color);
+            margin-bottom: 0.75rem;
+        }
+
+        .welcome-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-desc {
+            font-size: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .suggestion-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .suggestion-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.75rem;
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.2s;
+            font-size: 0.8rem;
+        }
+
+        .suggestion-card:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .typing-dot {
+            width: 0.35rem;
+            height: 0.35rem;
+            background-color: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        .input-bar-form {
+            display: flex;
+            gap: 0.5rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.75rem;
+        }
+
+        .input-bar-form input {
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 0.6rem 0.85rem;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            outline: none;
+        }
+
+        .input-bar-form input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .send-btn {
+            background: var(--accent-color);
+            border: none;
+            color: white;
+            padding: 0 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-color-hover);
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 1000;
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            color: #ffffff;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .toast-success {
+            background: var(--success);
+        }
+
+        .toast-error {
+            background: var(--error);
+        }
+
+        .toast-close {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: auto;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Header -->
+    <header>
+        <div class="header-container">
+            <a href="#" class="logo">
+                <div class="logo-icon">A</div>
+                <div class="logo-text">AetherRAG</div>
+            </a>
+            <div class="badge">Local AI Engine</div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main>
+        
+        <!-- Left Side Dashboard Controls -->
+        <section class="left-sidebar">
+            
+            <!-- Document Ingestion Control Panel -->
+            <div class="glass-card">
+                <h2 class="panel-title">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    Ingest Document
+                </h2>
+                
+                <div class="upload-zone" id="drop-zone">
+                    <div class="upload-icon">
+                        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="upload-text">Drag & drop your files here</div>
+                    <div class="upload-subtext">Supports PDF, TXT, DOCX</div>
+                    <input type="file" id="file-input" accept=".pdf,.txt,.docx" />
+                </div>
+
+                <!-- Dynamic Upload Queue -->
+                <div class="file-list" id="upload-queue">
+                    <!-- Dynamic File Items injected here -->
+                </div>
+            </div>
+
+            <!-- Vector DB Status Indicator Panel -->
+            <div class="glass-card">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+                    <h2 class="panel-title" style="margin-bottom: 0;">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+                        </svg>
+                        Vector Database
+                    </h2>
+                    <button class="refresh-btn" id="btn-refresh" title="Refresh database stats">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18"></path>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div class="debug-grid">
+                    <div class="debug-card">
+                        <div class="debug-label">DB Status</div>
+                        <div class="debug-value inactive" id="db-exists">Offline</div>
+                    </div>
+                    <div class="debug-card">
+                        <div class="debug-label">Documents</div>
+                        <div class="debug-value" id="db-docs">0</div>
+                    </div>
+                    <div class="debug-card" style="grid-column: span 2;">
+                        <div class="debug-label">Indexed Text Chunks</div>
+                        <div class="debug-value" id="db-chunks" style="color: var(--accent-purple);">0</div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Side Main QA Chat Panel -->
+        <section class="right-content glass-card">
+            <div class="chat-container">
+                
+                <!-- Messages List Box -->
+                <div class="chat-messages" id="chat-scroller">
+                    
+                    <!-- Welcome Screen -->
+                    <div class="chat-welcome" id="welcome-screen">
+                        <div class="welcome-icon">✦</div>
+                        <h3 class="welcome-title">Enterprise Local Intelligence</h3>
+                        <p class="welcome-desc">Upload documents inside the control center on the left, then search and extract insights from your secure local database.</p>
+                        
+                        <div class="suggestion-grid">
+                            <div class="suggestion-card" onclick="setQuickQuestion('What is the main subject discussed in the uploaded documents?')">
+                                <strong>✦ General Summary</strong>
+                                <p style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.15rem;">"What is the main subject discussed in the uploaded documents?"</p>
+                            </div>
+                            <div class="suggestion-card" onclick="setQuickQuestion('Summarize the key key findings in 3 bullet points.')">
+                                <strong>✦ Synthesize Insights</strong>
+                                <p style="color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.15rem;">"Summarize the key findings in 3 bullet points."</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Query Search Bar Input Form -->
+                <form class="input-bar-form" id="qa-form">
+                    <input type="text" id="query-input" placeholder="Ask a question about your documents..." autocomplete="off" required />
+                    <button type="submit" class="send-btn" id="send-button" title="Send question">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                        </svg>
+                    </button>
+                </form>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- UI Toast Container -->
+    <div class="toast-container" id="toast-wrapper"></div>
+
+    <script>
+        // DOM Selectors
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadQueue = document.getElementById('upload-queue');
+        const dbExistsEl = document.getElementById('db-exists');
+        const dbDocsEl = document.getElementById('db-docs');
+        const dbChunksEl = document.getElementById('db-chunks');
+        const btnRefresh = document.getElementById('btn-refresh');
+        const qaForm = document.getElementById('qa-form');
+        const queryInput = document.getElementById('query-input');
+        const chatScroller = document.getElementById('chat-scroller');
+        const welcomeScreen = document.getElementById('welcome-screen');
+
+        // State Tracking
+        let dbStatus = { exists: false, docs: 0, chunks: 0 };
+
+        // 1. Toast Notification System
+        function showToast(message, type = 'success') {
+            const wrapper = document.getElementById('toast-wrapper');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            
+            const icon = type === 'success' ? '✓' : '⚠';
+            
+            toast.innerHTML = `
+                <span class="toast-icon">${icon}</span>
+                <span class="toast-message">${message}</span>
+                <button class="toast-close">&times;</button>
+            `;
+            
+            wrapper.appendChild(toast);
+            
+            // Add click-to-close handler
+            toast.querySelector('.toast-close').addEventListener('click', () => {
+                toast.remove();
+            });
+            
+            // Auto close timeout
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        // 2. Fetch Database Stats (GET /debug)
+        async function fetchDbStats() {
+            btnRefresh.classList.add('spinning');
+            try {
+                const response = await fetch('/debug');
+                if (!response.ok) throw new Error('Network response not ok');
+                const data = await response.json();
+                
+                dbStatus.exists = data.exists;
+                dbStatus.docs = data.documents_count;
+                dbStatus.chunks = data.chunks_count;
+                
+                // Update UI elements
+                if (dbStatus.exists) {
+                    dbExistsEl.textContent = 'ONLINE';
+                    dbExistsEl.className = 'debug-value active';
+                } else {
+                    dbExistsEl.textContent = 'EMPTY';
+                    dbExistsEl.className = 'debug-value inactive';
+                }
+                
+                dbDocsEl.textContent = dbStatus.docs;
+                dbChunksEl.textContent = dbStatus.chunks;
+                
+            } catch (err) {
+                console.error('Error fetching database status:', err);
+                dbExistsEl.textContent = 'ERROR';
+                dbExistsEl.className = 'debug-value inactive';
+            } finally {
+                setTimeout(() => btnRefresh.classList.remove('spinning'), 500);
+            }
+        }
+
+        // 3. Handle File Upload (POST /upload)
+        async function uploadFile(file) {
+            // Check file type
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['pdf', 'txt', 'docx'].includes(ext)) {
+                showToast(`Unsupported format: .${ext}`, 'error');
+                return;
+            }
+            
+            // Create queue UI element
+            const fileId = 'file_' + Math.random().toString(36).substr(2, 9);
+            const item = document.createElement('div');
+            item.className = 'file-item';
+            item.id = fileId;
+            
+            item.innerHTML = `
+                <div class="file-info">
+                    <span class="file-type-icon" style="background-color: ${ext === 'pdf' ? '#ef4444' : ext === 'docx' ? '#3b82f6' : '#10b981'}">${ext.toUpperCase()}</span>
+                    <span class="file-name" title="${file.name}">${file.name}</span>
+                </div>
+                <span class="file-status status-loading">Indexing...</span>
+            `;
+            uploadQueue.prepend(item);
+            
+            // Create Form Data
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (!response.ok || result.status === 'error') {
+                    throw new Error(result.message || 'Server ingestion failed.');
+                }
+                
+                // Index success!
+                item.querySelector('.file-status').textContent = 'Indexed';
+                item.querySelector('.file-status').className = 'file-status status-success';
+                showToast(`Ingested ${file.name} successfully!`);
+                
+                // Refresh statistics
+                fetchDbStats();
+                
+            } catch (err) {
+                console.error(err);
+                item.querySelector('.file-status').textContent = 'Failed';
+                item.querySelector('.file-status').className = 'file-status status-error';
+                showToast(`Failed to parse ${file.name}: ${err.message}`, 'error');
+            }
+        }
+
+        // File Selection/Drop Event Handlers
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            files.forEach(uploadFile);
+        });
+
+        // Dragover visual states
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = Array.from(dt.files);
+            files.forEach(uploadFile);
+        });
+
+        btnRefresh.addEventListener('click', fetchDbStats);
+
+        // 4. Quick Suggestion Questions
+        function setQuickQuestion(text) {
+            queryInput.value = text;
+            queryInput.focus();
+        }
+
+        // 5. Toggle context expansion details
+        function toggleSources(el) {
+            const body = el.nextElementSibling;
+            body.classList.toggle('open');
+            const icon = el.querySelector('.arrow');
+            icon.style.transform = body.classList.contains('open') ? 'rotate(90deg)' : 'rotate(0deg)';
+        }
+
+        // 6. Handle Q&A Queries (GET /ask?question=...)
+        qaForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const question = queryInput.value.trim();
+            if (!question) return;
+            
+            // Clear input box
+            queryInput.value = '';
+            
+            // Hide welcome screen if first query
+            if (welcomeScreen) {
+                welcomeScreen.remove();
+            }
+            
+            // Append User Question Bubble
+            appendMessage(question, 'user');
+            
+            // Append AI Typing Bubble
+            const aiMessageId = 'ai_' + Math.random().toString(36).substr(2, 9);
+            appendTypingMessage(aiMessageId);
+            
+            try {
+                const response = await fetch(`/ask?question=${encodeURIComponent(question)}`);
+                if (!response.ok) throw new Error('API server failed to respond.');
+                
+                const data = await response.json();
+                
+                // Replace typing indicator with proper content
+                renderAiResponse(aiMessageId, data.answer, data.context || [], data.source_files || []);
+                
+            } catch (err) {
+                console.error(err);
+                renderAiResponse(aiMessageId, `Error getting response: ${err.message}. Please check server console.`, [], []);
+            }
+        });
+
+        function appendMessage(text, sender) {
+            const msg = document.createElement('div');
+            msg.className = `message message-${sender}`;
+            
+            msg.innerHTML = `
+                <div class="message-avatar avatar-${sender}">${sender === 'user' ? 'U' : 'AI'}</div>
+                <div class="message-content">
+                    <p class="message-text">${escapeHtml(text)}</p>
+                </div>
+            `;
+            
+            chatScroller.appendChild(msg);
+            scrollToBottom();
+        }
+
+        function appendTypingMessage(id) {
+            const msg = document.createElement('div');
+            msg.className = `message message-ai`;
+            msg.id = id;
+            
+            msg.innerHTML = `
+                <div class="message-avatar avatar-ai">AI</div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            
+            chatScroller.appendChild(msg);
+            scrollToBottom();
+        }
+
+        function renderAiResponse(msgId, answer, context, sourceFiles) {
+            const msgBubble = document.getElementById(msgId);
+            if (!msgBubble) return;
+            
+            const contentBox = msgBubble.querySelector('.message-content');
+            
+            // Format answer with HTML formatting for code blocks or bullet lists
+            let formattedAnswer = escapeHtml(answer);
+            
+            let sourceSectionHtml = '';
+            if (context.length > 0) {
+                let uniqueSourcesHtml = sourceFiles.map(s => `<span class="source-file-badge">🖹 ${escapeHtml(s)}</span>`).join('');
+                let chunksHtml = context.map((chunk, idx) => `
+                    <div class="source-chunk">
+                        <strong>[Snippet ${idx+1}]</strong>: ${escapeHtml(chunk)}
+                    </div>
+                `).join('');
+                
+                sourceSectionHtml = `
+                    <div class="sources-section">
+                        <div class="sources-header" onclick="toggleSources(this)">
+                            <span class="arrow" style="display: inline-block; transition: transform 0.2s;">▶</span> 
+                            View ${context.length} Grounded Context Snippets
+                        </div>
+                        <div class="sources-body">
+                            <div style="margin-bottom: 0.75rem;">${uniqueSourcesHtml}</div>
+                            ${chunksHtml}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            contentBox.innerHTML = `
+                <p class="message-text">${formattedAnswer}</p>
+                ${sourceSectionHtml}
+            `;
+            
+            scrollToBottom();
+        }
+
+        // Utility: Scroll Chat Window
+        function scrollToBottom() {
+            chatScroller.scrollTop = chatScroller.scrollHeight;
+        }
+
+        // Utility: HTML Sanitizer
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // On Page Load Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchDbStats();
+        });
+    </script>
+</body>
+</html>
